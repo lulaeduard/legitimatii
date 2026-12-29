@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<title>Verifică legitimația</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Legitimații">
+<meta name="theme-color" content="#ffc933">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17150d);--ink:light-dark(#17150d,#f6f1df);--dim:light-dark(#5e594a,#b8b09a);--line:light-dark(#d9d4c4,#454030);--band:light-dark(#ffc933,#e3ad17);--ok:#08703d;--no:#b81d1a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,system-ui,sans-serif;overflow-x:clip}
+main{max-width:620px;margin:auto;padding:0 16px}
+h1,h2{margin:0;line-height:1.05;font-weight:800;letter-spacing:-.02em}h2{font-size:27px}p{margin:0}
+button,.file{font:600 16px/1.2 -apple-system,system-ui,sans-serif;min-height:48px;padding:12px 18px;border-radius:10px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+.main{background:var(--ink);color:var(--bg)}button:disabled{opacity:.5;cursor:default}
+input,textarea{font:16px/1.5 -apple-system,system-ui,sans-serif;color:inherit;background:transparent;border:2px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+:focus-visible,.file:focus-within{outline:3px solid #2b62ff;outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#top{background:var(--band);color:#17150d;padding:24px 0 30px;transition:background .2s}
+#top h1{font-size:34px}
+#top[data-s=ok]{background:var(--ok);color:#fff}#top[data-s=no]{background:var(--no);color:#fff}
+#card{margin-top:20px;background:#fffdf6;color:#17150d;border-radius:18px;padding:14px 18px 20px;box-shadow:0 10px 0 #0002}
+#slot{width:74px;height:12px;border-radius:9px;background:#17150d;opacity:.8;margin:0 auto 16px}
+#row{display:grid;grid-template-columns:92px minmax(0,1fr);gap:16px;align-items:center}
+#pic{width:92px;height:112px;border-radius:8px;background:#e9e2cc;overflow:hidden}
+#pic svg,#pic img{width:100%;height:100%;display:block;object-fit:cover}
+#row.lat{grid-template-columns:minmax(0,1fr)}.lat #pic{width:100%;height:84px;background:#fff}
+#card label{font-size:15px;color:#5e594a}
+#serie{font:600 clamp(29px,9.5vw,46px)/1.1 ui-monospace,Menlo,monospace;text-transform:uppercase;border:0;border-bottom:3px solid #17150d;border-radius:0;padding:4px 0;color:#17150d}
+#serie::placeholder{color:#aaa28a;text-transform:none}
+#out{margin-top:20px;min-height:92px}
+#out b{display:block;font-size:34px;line-height:1.1;font-weight:800;letter-spacing:-.02em}
+#out p{margin-top:6px;max-width:52ch}
+#acts{display:grid;gap:10px;padding:20px 0 0}
+#acts .main{min-height:62px;font-size:19px}
+#two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tip{color:var(--dim);font-size:15px}
+</style>
+<section id="top" data-s="">
+<main>
+<h1>Verifică legitimația</h1>
+<div id="card">
+<div id="slot"></div>
+<div id="row">
+<div id="pic"><svg id="om" viewBox="0 0 92 112" aria-hidden="true"><circle cx="46" cy="44" r="19" fill="#b5a985"/><path d="M8 112c0-27 16-41 38-41s38 14 38 41z" fill="#b5a985"/><path d="M46 25a19 19 0 0 1 0 38zM46 71c22 0 38 14 38 41H46z" fill="#9c9070"/></svg><img id="poza" alt="Poza făcută" hidden></div>
+<form id="f"><label for="serie">Seria</label><input id="serie" placeholder="a12345" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="14" enterkeyhint="done"></form>
+</div>
+</div>
+<div id="out" role="status" aria-live="polite"><b id="v">Se încarcă lista</b><p id="d"></p></div>
+</main>
+</section>
+<main>
+<div id="acts">
+<button class="main" id="cam" type="button">Fotografiază seria</button>
+<div id="two"><label class="file">Alege o poză<input class="sr" id="gal" type="file" accept="image/*"></label><button id="nou" type="button">Alta nouă</button></div>
+<p class="tip">Poza este citită chiar pe telefon. Nu se trimite nicăieri și nu se salvează. <span id="off"></span></p>
+</div>
+</main>
+
+<style>
+.sec{padding:36px 0 0}.sec>*+*{margin-top:14px}
+#tot{color:var(--dim)}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+#lista,#ist{list-style:none;padding:0;margin-bottom:0}
+#lista li,#ist li{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--line);padding:4px 0;min-height:48px}
+#lista span,#ist span:first-child{font:600 17px ui-monospace,Menlo,monospace}
+#lista button{min-height:44px;border:0;padding:8px 4px;text-decoration:underline}
+#msg{font-weight:600}
+footer{height:56px}
+</style>
+<main>
+<section class="sec" id="hs" hidden><h2>Verificate acum</h2><ul id="ist"></ul></section>
+<section class="sec">
+<h2>Lista de serii valide</h2>
+<p id="tot">Se încarcă…</p>
+<div id="edit">
+<label for="lip">Lipește seriile, una pe rând sau direct din Excel</label>
+<textarea id="lip" rows="4" placeholder="a12345&#10;a12346" style="margin-top:6px"></textarea>
+<div class="btns" style="margin-top:10px"><button class="main" id="add" type="button">Adaugă în listă</button><label class="file">Din fișier<input class="sr" id="fis" type="file" accept=".txt,.csv,.xlsx"></label></div>
+</div>
+<p id="msg" role="status"></p>
+<button id="undo" type="button" hidden>Anulează ultima schimbare</button>
+<div id="are" hidden>
+<label for="q">Caută în listă</label><input id="q" type="search" autocomplete="off" style="margin-top:6px">
+<ul id="lista" style="margin-top:14px"></ul>
+<p class="tip" id="mai"></p>
+<p class="tip" style="margin-top:14px">Lista stă doar pe acest telefon. Dacă ștergi aplicația, se pierde, așa că păstrează o copie.</p>
+<div class="btns" style="margin-top:10px"><button id="cop" type="button">Salvează o copie</button><button id="gol" type="button">Golește lista</button></div>
+</div>
+</section>
+<footer></footer>
+</main>
+
+<style>
+#cama{position:fixed;inset:0;background:#000;color:#fff;z-index:9}
+#vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#cadru{position:absolute;left:8%;right:8%;top:34%;height:92px;border:4px solid #ffc933;border-radius:12px;box-shadow:0 0 0 200vmax #0009}
+#cama p{position:absolute;left:16px;right:16px;top:calc(34% - 44px);text-align:center;font-weight:600}
+#cama div:last-child{position:absolute;left:16px;right:16px;bottom:calc(24px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:1fr 2fr;gap:10px}
+#cama button{border-color:#fff;color:#fff;min-height:60px}#cama .main{background:#ffc933;color:#17150d;border-color:#ffc933}
+</style>
+<div id="cama" role="dialog" aria-label="Cameră" hidden>
+<video id="vid" playsinline muted autoplay></video>
+<div id="cadru"></div>
+<p>Pune seria în cadru</p>
+<div><button id="inch" type="button">Închide</button><button class="main" id="cit" type="button">Citește</button></div>
+</div>
+<script src="tesseract.min.js"></script>
+
+<script>
+{
+const $=i=>document.getElementById(i),KEY='legitimatii-serii';
+let list=new Set(),prev=null,cur=null,hist=[],job=0,url='',sure=0,stream=null,worker=null,want=false;
+
+// Formatul seriei: o literă și 5 cifre. În locul cifrelor, O se citește 0, iar I și L se citesc 1.
+const OKF=/^[A-Z]\d{5}$/;
+const norm=s=>{s=String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');return s.slice(0,1)+s.slice(1).replace(/O/g,'0').replace(/[IL]/g,'1')};
+const parse=t=>{
+  const got=new Set(),bad=[];
+  for(const l of String(t).split(/\r?\n/)){
+    if(!l.trim())continue;
+    let n=0;
+    for(const m of l.matchAll(/(^|[^A-Za-z0-9])([A-Za-z])[ .\-]*(\d{5})(?![A-Za-z0-9])/g)){got.add((m[2]+m[3]).toUpperCase());n++}
+    if(!n)bad.push(l.trim().slice(0,30));
+  }
+  return{got:[...got],bad};
+};
+const nr=(n,one,many)=>n===1?'1 '+one:n+(n===0||(n%100>0&&n%100<20)?' ':' de ')+many;
+const show=(s,v,d)=>{$('top').dataset.s=s;$('v').textContent=v;$('d').textContent=d||''};
+const idle=()=>list.size?show('','Gata de verificat','Fotografiază seria sau scrie-o pe card.'):show('','Lista este goală','Adaugă mai jos seriile valide, apoi poți verifica.');
+const verdict=log=>{
+  if(!cur||!list.size)return idle();
+  const{s,photo,unsure}=cur;
+  if(!OKF.test(s))return show('','Serie incompletă','O serie are o literă și 5 cifre, ca a12345.');
+  const ok=list.has(s);
+  let d=ok?'Seria este în lista ta. Asta nu dovedește că legitimația e autentică sau că aparține persoanei.':'Seria nu este în lista ta.';
+  if(photo)d=(unsure?'Poza nu e clară. ':'')+'Compară seria citită cu cea din poză și corecteaz-o dacă diferă. '+d;
+  show(ok?'ok':'no',ok?'✓ Validă':'✕ Nu este validă',d);
+  if(log&&!(hist[0]&&hist[0].s===s&&hist[0].ok===ok)){
+    hist.unshift({s,ok,t:new Date().toLocaleTimeString('ro-RO',{hour:'2-digit',minute:'2-digit'})});hist=hist.slice(0,20);
+    $('hs').hidden=false;
+    $('ist').replaceChildren(...hist.map(h=>{const li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('span');a.textContent=h.s;b.textContent=(h.ok?'validă':'nu este validă')+', '+h.t;li.append(a,b);return li}));
+  }
+};
+const drawList=()=>{
+  $('tot').textContent=list.size?nr(list.size,'serie salvată','serii salvate')+'.':'Nicio serie încă.';
+  $('are').hidden=!list.size;
+  const q=$('q').value.toUpperCase().replace(/[^A-Z0-9]/g,''),hit=[...list].filter(x=>x.includes(q)).sort();
+  $('lista').replaceChildren(...hit.slice(0,50).map(x=>{
+    const li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('button');
+    a.textContent=x;b.type='button';b.textContent='Șterge';b.setAttribute('aria-label','Șterge '+x);
+    b.onclick=()=>save(o=>{o.delete(x);return x+' a fost ștearsă.'});
+    li.append(a,b);return li}));
+  $('mai').textContent=hit.length>50?'Se văd primele 50 din '+hit.length+'. Caută pentru celelalte.':hit.length?'':'Nicio serie găsită.';
+};
+const say=t=>{$('msg').textContent=t};
+
+// Lista se păstrează doar în memoria aplicației, pe telefon.
+const load=()=>{const v=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(v))throw 0;return new Set(v.filter(x=>OKF.test(x)))};
+const save=fn=>{
+  let old,next,t;
+  try{old=load();next=new Set(old);t=fn(next);localStorage.setItem(KEY,JSON.stringify([...next].sort()))}
+  catch(e){say('Telefonul nu a putut salva lista. Nu folosi modul privat și verifică spațiul liber.');return false}
+  prev=old;list=next;say(t);$('undo').hidden=false;drawList();verdict();
+  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+  return true;
+};
+const addText=t=>{
+  const{got,bad}=parse(t);
+  const skip=bad.length?' Rânduri fără o serie recunoscută: '+bad.length+' (de exemplu „'+bad[0]+'”).':'';
+  if(!got.length){say('Nu am găsit nicio serie formată dintr-o literă și 5 cifre.'+skip);return false}
+  return save(o=>{const n=o.size;got.forEach(x=>o.add(x));const a=o.size-n,r=got.length-a;return'Serii adăugate: '+a+'.'+(r?' Erau deja în listă: '+r+'.':'')+skip});
+};
+
+const clearPic=()=>{$('row').classList.remove('lat');if(url)URL.revokeObjectURL(url);url='';$('poza').hidden=true;$('poza').removeAttribute('src');$('om').style.display=''};
+const base=new URL('.',location.href).href;
+const ocr=()=>worker||(worker=Tesseract.createWorker('eng',1,{workerPath:base+'worker.min.js',corePath:base+'tesseract-core-simd-lstm.wasm.js',langPath:base.replace(/\/$/,''),gzip:true,workerBlobURL:false,cacheMethod:'none'}).catch(e=>{worker=null;throw e}));
+// Alb-negru cu contrast întins; textul deschis pe fond închis se inversează.
+const prep=c=>{
+  const x=c.getContext('2d'),im=x.getImageData(0,0,c.width,c.height),p=im.data,h=new Uint32Array(256);let sum=0;const n=p.length/4;
+  for(let i=0;i<p.length;i+=4){const g=(p[i]*77+p[i+1]*150+p[i+2]*29)>>8;p[i]=g;h[g]++;sum+=g}
+  let lo=0,hi=255,a=0;while((a+=h[lo])<n*.01)lo++;a=0;while((a+=h[hi])<n*.01)hi--;
+  const inv=sum/n<110,k=255/Math.max(1,hi-lo);
+  for(let i=0;i<p.length;i+=4){let g=Math.max(0,Math.min(255,(p[i]-lo)*k));if(inv)g=255-g;p[i]=p[i+1]=p[i+2]=g}
+  x.putImageData(im,0,0);
+};
+const find=t=>{
+  for(const m of String(t).toUpperCase().matchAll(/(^|[^A-Z0-9])([A-Z])[ .\-]?([0-9OIL]{5})(?![A-Z0-9])/g))if(m[3].replace(/\D/g,'').length>2)return norm(m[2]+m[3]);
+  return'';
+};
+const fail=(me,a,b)=>{if(me===job)show('',a,b)};
+const begin=()=>{const me=++job;cur=null;$('serie').value='';clearPic();show('','Citesc seria…','Prima citire durează mai mult.');scrollTo({top:0});return me};
+const read=async(me,c,mode)=>{
+  try{
+    const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));
+    if(me!==job)return;
+    url=URL.createObjectURL(b);$('poza').src=url;$('poza').hidden=false;$('om').style.display='none';
+    $('row').classList.toggle('lat',mode==='7');
+    prep(c);
+    const w=await ocr();
+    if(me!==job)return;
+    await w.setParameters({tessedit_pageseg_mode:mode,tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 -.:'});
+    const{data}=await w.recognize(c);
+    if(me!==job)return;
+    const s=find(data.text);
+    if(!s)return fail(me,'Nu am găsit seria','Încadrează doar seria, evită reflexiile și mai încearcă. Poți și să o scrii pe card.');
+    $('serie').value=s;cur={s,photo:true,unsure:data.confidence<75};verdict(true);
+  }catch(e){fail(me,'Poza nu a fost citită','Scrie seria pe card. Dacă e prima folosire, deschide aplicația o dată cu internet.')}
+};
+const canvas=(src,x,y,w,h,k)=>{const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d',{willReadFrequently:true}).drawImage(src,x,y,w,h,0,0,c.width,c.height);return c};
+
+const closeCam=()=>{want=false;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('vid').srcObject=null;$('cama').hidden=true};
+$('cam').onclick=async()=>{
+  if(want)return;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return show('','Camera nu e disponibilă','Apasă „Alege o poză” și fă poza de acolo.');
+  want=true;ocr().catch(()=>{});
+  try{
+    const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}}});
+    if(!want)return s.getTracks().forEach(t=>t.stop());
+    stream=s;$('vid').srcObject=s;$('cama').hidden=false;$('cit').focus();await $('vid').play().catch(()=>{});
+  }catch(e){closeCam();show('','Camera nu pornește','Permite accesul la cameră sau apasă „Alege o poză”.');scrollTo({top:0})}
+};
+$('inch').onclick=closeCam;
+document.addEventListener('visibilitychange',()=>{if(document.hidden)closeCam()});
+addEventListener('keydown',e=>{if(e.key==='Escape')closeCam()});
+$('cit').onclick=()=>{
+  const v=$('vid');if(!v.videoWidth)return;
+  const a=v.getBoundingClientRect(),f=$('cadru').getBoundingClientRect(),k=Math.max(a.width/v.videoWidth,a.height/v.videoHeight);
+  const ox=(v.videoWidth*k-a.width)/2,oy=(v.videoHeight*k-a.height)/2,w=f.width/k,h=f.height/k;
+  const c=canvas(v,(f.left-a.left+ox)/k,(f.top-a.top+oy)/k,w,h,Math.min(3,900/w));
+  closeCam();read(begin(),c,'7');
+};
+$('gal').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  const me=begin(),u=URL.createObjectURL(f);
+  try{
+    const im=new Image();im.src=u;await im.decode();
+    if(me!==job)return;
+    const W=im.naturalWidth,H=im.naturalHeight;
+    await read(me,canvas(im,0,0,W,H,Math.min(2,2000/Math.max(W,H))),'11');
+  }catch(x){fail(me,'Poza nu se deschide','Încearcă altă poză sau scrie seria pe card.')}
+  finally{URL.revokeObjectURL(u)}
+};
+
+$('serie').oninput=()=>{job++;const s=norm($('serie').value);cur=OKF.test(s)?{s}:null;if(cur)verdict(true);else if(!$('poza').hidden)show('','Corectează seria','O literă și 5 cifre.');else idle()};
+const check=()=>{const s=norm($('serie').value);if(!s||(cur&&cur.s===s))return;cur={s};verdict(true)};
+$('serie').onchange=check;
+$('f').onsubmit=e=>{e.preventDefault();check();$('serie').blur()};
+$('nou').onclick=()=>{job++;cur=null;$('serie').value='';clearPic();idle();scrollTo({top:0})};
+$('q').oninput=drawList;
+$('add').onclick=()=>{const t=$('lip').value;if(!t.trim())return say('Lipește întâi seriile în casetă.');if(addText(t))$('lip').value=''};
+$('undo').onclick=()=>{const b=prev;if(b&&save(o=>{o.clear();b.forEach(x=>o.add(x));return'Schimbarea a fost anulată.'})){prev=null;$('undo').hidden=true}};
+$('gol').onclick=()=>{
+  if(!sure){$('gol').textContent='Apasă din nou ca să ștergi toate seriile';sure=setTimeout(()=>{sure=0;$('gol').textContent='Golește lista'},4000);return}
+  clearTimeout(sure);sure=0;$('gol').textContent='Golește lista';save(o=>{o.clear();return'Lista a fost golită.'});
+};
+$('cop').onclick=async()=>{
+  const f=new File([[...list].sort().join('\n')+'\n'],'serii-valide.txt',{type:'text/plain'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch(e){if(e.name!=='AbortError')say('Copia nu s-a putut salva.')}return}
+  const a=document.createElement('a'),u=URL.createObjectURL(f);a.href=u;a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(u),5000);
+};
+const lib=()=>window.XLSX?Promise.resolve():new Promise((r,j)=>{const s=document.createElement('script');s.src='xlsx.mini.min.js';s.onload=r;s.onerror=j;document.head.append(s)});
+$('fis').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;say('Citesc fișierul…');
+  try{
+    let t;
+    if(/\.xlsx$/i.test(f.name)){await lib();const w=XLSX.read(await f.arrayBuffer());t=w.SheetNames.map(n=>XLSX.utils.sheet_to_csv(w.Sheets[n]).replace(/^[,\s]+$/gm,'')).join('\n')}
+    else t=await f.text();
+    addText(t);
+  }catch(x){say('Fișierul nu poate fi citit. Copiază coloana cu serii și lipește-o în casetă.')}
+};
+
+try{list=load()}catch(e){say('Lista salvată nu poate fi citită pe acest telefon.')}
+idle();drawList();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{$('off').textContent='Aplicația merge și fără internet.'}).catch(()=>{});
+}
+</script>
+</body>
+</html>
