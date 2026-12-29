@@ -194,8 +194,12 @@ const prep=c=>{
   for(let i=0;i<p.length;i+=4){let g=Math.max(0,Math.min(255,(p[i]-lo)*k));if(inv)g=255-g;p[i]=p[i+1]=p[i+2]=g}
   x.putImageData(im,0,0);
 };
+// Întâi se caută seria de după „S/N”, apoi orice text cu forma unei serii.
 const find=t=>{
-  for(const m of String(t).toUpperCase().matchAll(/(^|[^A-Z0-9])([A-Z])[ .\-]?([0-9OIL]{5})(?![A-Z0-9])/g))if(m[3].replace(/\D/g,'').length>2)return norm(m[2]+m[3]);
+  t=String(t).toUpperCase();
+  const a=t.match(/S[ ]?[\/IL1|]?[ ]?N[ ]?[:.;]?[ ]?([A-Z])[ .\-]?([0-9OIL]{5})(?![A-Z0-9])/);
+  if(a&&a[2].replace(/\D/g,'').length>2)return norm(a[1]+a[2]);
+  for(const m of t.matchAll(/(^|[^A-Z0-9])([A-Z])[ .\-]?([0-9OIL]{5})(?![A-Z0-9])/g))if(m[3].replace(/\D/g,'').length>2)return norm(m[2]+m[3]);
   return'';
 };
 const fail=(me,a,b)=>{if(me===job)show('',a,b)};
@@ -209,12 +213,19 @@ const read=async(me,c,mode)=>{
     prep(c);
     const w=await ocr();
     if(me!==job)return;
-    await w.setParameters({tessedit_pageseg_mode:mode,tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 -.:'});
-    const{data}=await w.recognize(c);
-    if(me!==job)return;
-    const s=find(data.text);
+    // În cadru pot intra și alte rânduri. Se citește în mai multe feluri, până când două citiri dau aceeași serie.
+    const seen={};let s='',same=false;
+    for(const m of ['11','6','7']){
+      await w.setParameters({tessedit_pageseg_mode:m,tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 -.:'});
+      const{data}=await w.recognize(c);
+      if(me!==job)return;
+      const r=find(data.text);
+      if(!r)continue;
+      seen[r]=(seen[r]||0)+1;s=s||r;
+      if(seen[r]>1){s=r;same=true;break}
+    }
     if(!s)return fail(me,'Nu am găsit seria','Încadrează doar seria, evită reflexiile și mai încearcă. Poți și să o scrii pe card.');
-    $('serie').value=s;cur={s,photo:true,unsure:data.confidence<75};verdict(true);
+    $('serie').value=s;cur={s,photo:true,unsure:!same};verdict(true);
   }catch(e){fail(me,'Poza nu a fost citită','Scrie seria pe card. Dacă e prima folosire, deschide aplicația o dată cu internet.')}
 };
 const canvas=(src,x,y,w,h,k)=>{const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d',{willReadFrequently:true}).drawImage(src,x,y,w,h,0,0,c.width,c.height);return c};
